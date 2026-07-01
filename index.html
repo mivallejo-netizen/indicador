@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRAI-Biblioteca | Dashboard Ejecutivo Ene-Jun 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#0F2A4A; --navy2:#16386B; --blue:#2D6CDF; --teal:#0E9594;
+  --green:#2E9E5B; --amber:#E0A233; --red:#D64545;
+  --bg:#F4F6FA; --card:#FFFFFF; --text:#1B2430; --muted:#64748B; --border:#E4E9F1;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--text); line-height:1.5;}
+header.top{background:linear-gradient(120deg,var(--navy) 0%,var(--navy2) 55%,var(--blue) 130%); color:#fff; padding:36px 40px 28px;}
+header.top .eyebrow{font-size:12px; letter-spacing:2px; text-transform:uppercase; opacity:.75; font-weight:600;}
+header.top h1{font-size:28px; font-weight:700; margin-top:6px;}
+header.top p.sub{opacity:.85; margin-top:6px; font-size:14px;}
+.kpis{display:grid; grid-template-columns:repeat(5,1fr); gap:14px; padding:22px 40px; margin-top:-18px;}
+.kpi{background:var(--card); border-radius:10px; padding:16px 18px; box-shadow:0 4px 14px rgba(15,42,74,.08); border:1px solid var(--border);}
+.kpi .label{font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); font-weight:600;}
+.kpi .value{font-size:26px; font-weight:700; color:var(--navy); margin-top:4px;}
+.kpi .note{font-size:11px; color:var(--muted); margin-top:2px;}
+nav.tabs{display:flex; gap:4px; padding:0 40px; border-bottom:1px solid var(--border); background:var(--card); position:sticky; top:0; z-index:10; flex-wrap:wrap;}
+nav.tabs button{background:none; border:none; padding:14px 18px; font-size:13.5px; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent;}
+nav.tabs button.active{color:var(--navy); border-bottom:3px solid var(--blue);}
+main{padding:26px 40px 60px;}
+.tabpanel{display:none;}
+.tabpanel.active{display:block;}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+.grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px;}
+.card{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px 22px; margin-bottom:18px; box-shadow:0 2px 8px rgba(15,42,74,.05);}
+.card h3{font-size:15px; color:var(--navy); font-weight:700;}
+.card .subtitle{font-size:12px; color:var(--muted); margin-top:2px; margin-bottom:12px;}
+.card .interp{font-size:12.5px; color:var(--text); background:#F0F4FA; border-left:3px solid var(--blue); padding:8px 12px; border-radius:6px; margin-top:12px;}
+.card canvas{max-height:320px;}
+.full{grid-column:1/-1;}
+table{width:100%; border-collapse:collapse; font-size:12.5px;}
+th,td{padding:8px 10px; text-align:left; border-bottom:1px solid var(--border);}
+th{background:#F0F4FA; color:var(--navy); font-weight:700; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px;}
+tr:hover td{background:#FAFBFD;}
+.badge{display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:700;}
+.badge.exc{background:#E4F5EA; color:var(--green);}
+.badge.bue{background:#E6F0FE; color:var(--blue);}
+.badge.reg{background:#FDF3E0; color:#B67B15;}
+.badge.def{background:#FBE7E7; color:var(--red);}
+.heatmap-wrap{overflow-x:auto;}
+.heatmap{display:grid; gap:3px; min-width:760px;}
+.hm-cell{padding:9px 6px; text-align:center; font-size:11.5px; font-weight:700; border-radius:4px; color:#fff;}
+.hm-label{font-size:11px; color:var(--navy); font-weight:600; padding:9px 8px; display:flex; align-items:center;}
+.legend{display:flex; gap:14px; align-items:center; font-size:11px; color:var(--muted); margin-top:10px;}
+.legend .sw{width:12px;height:12px;border-radius:3px;display:inline-block; margin-right:4px;}
+.wordcloud{display:flex; flex-wrap:wrap; gap:10px; align-items:baseline; padding:10px 0;}
+.wordcloud span{color:var(--blue); font-weight:700;}
+.plan-card{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px 22px; margin-bottom:16px; box-shadow:0 2px 8px rgba(15,42,74,.05); border-left:5px solid var(--border);}
+.plan-card .plan-head{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;}
+.plan-card .plan-title{font-size:16px; font-weight:700; color:var(--navy);}
+.plan-card .plan-meta{font-size:12px; color:var(--muted);}
+.plan-cols{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+.plan-col h4{font-size:12.5px; text-transform:uppercase; letter-spacing:.4px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:6px;}
+.plan-col.good h4{color:var(--green);}
+.plan-col.bad h4{color:var(--red);}
+.plan-col ul{padding-left:18px; margin:0;}
+.plan-col li{font-size:12.5px; margin-bottom:7px; line-height:1.5;}
+@media(max-width:900px){.plan-cols{grid-template-columns:1fr;}}
+footer{padding:24px 40px; text-align:center; font-size:11px; color:var(--muted);}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr);} .grid2,.grid3{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="eyebrow">CRAI-Biblioteca · Universidad Autónoma de Occidente</div>
+  <h1>Dashboard Ejecutivo de Satisfacción — Encuestas Enero-Junio 2026</h1>
+  <p class="sub">Consolidado de 9 encuestas institucionales · 2.980 respuestas · Análisis por programa y tipo de usuario</p>
+</header>
+
+<div class="kpis" id="kpiRow"></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="resumen" class="active">Resumen General</button>
+  <button data-tab="programa">Por Programa/Servicio</button>
+  <button data-tab="usuario">Por Tipo de Usuario</button>
+  <button data-tab="indicadores">Indicadores de Gestión</button>
+  <button data-tab="comentarios">Análisis Cualitativo</button>
+  <button data-tab="progacad">Percepción por Programa Académico</button>
+  <button data-tab="plan">Plan de Acción</button>
+</nav>
+
+<main>
+
+<!-- RESUMEN -->
+<section class="tabpanel active" id="tab-resumen">
+  <div class="grid2">
+    <div class="card"><h3>1 · Distribución por tipo de usuario</h3><p class="subtitle">Participación de cada segmento en el total de respuestas (n=2.980)</p>
+      <canvas id="chUserType"></canvas>
+      <div class="interp" id="interpUserType"></div>
+    </div>
+    <div class="card"><h3>2 · Distribución por encuesta / programa evaluado</h3><p class="subtitle">Número de respuestas recibidas por cada encuesta del CRAI-Biblioteca</p>
+      <canvas id="chSurveyDist"></canvas>
+      <div class="interp" id="interpSurveyDist"></div>
+    </div>
+  </div>
+  <div class="card full"><h3>3 · Comparativo de satisfacción por programa</h3><p class="subtitle">Índice de satisfacción (0-100) por encuesta, ordenado de mayor a menor</p>
+    <canvas id="chSurveySat" style="max-height:360px"></canvas>
+    <div class="interp" id="interpSurveySat"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>4 · Nivel general de satisfacción</h3><p class="subtitle">Índice global institucional (promedio ponderado, escala 0-100)</p>
+      <canvas id="chGauge"></canvas>
+      <div class="interp" id="interpGauge"></div>
+    </div>
+    <div class="card"><h3>5 · Radar comparativo de indicadores</h3><p class="subtitle">Índice de satisfacción por indicador de gestión</p>
+      <canvas id="chRadar"></canvas>
+      <div class="interp" id="interpRadar"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PROGRAMA -->
+<section class="tabpanel" id="tab-programa">
+  <div class="grid2">
+    <div class="card"><h3>6 · Ranking: programas mejor evaluados</h3><p class="subtitle">Top encuestas según índice de satisfacción</p>
+      <canvas id="chRankTop"></canvas>
+      <div class="interp" id="interpRankTop"></div>
+    </div>
+    <div class="card"><h3>7 · Ranking: oportunidades de mejora</h3><p class="subtitle">Encuestas con menor índice de satisfacción (prioridad de intervención)</p>
+      <canvas id="chRankBottom"></canvas>
+      <div class="interp" id="interpRankBottom"></div>
+    </div>
+  </div>
+  <div class="card full"><h3>Matriz comparativa completa por programa</h3><p class="subtitle">Índice de satisfacción (0-100) por encuesta y número de respuestas</p>
+    <table id="tblProgramas"></table>
+  </div>
+</section>
+
+<!-- USUARIO -->
+<section class="tabpanel" id="tab-usuario">
+  <div class="grid2">
+    <div class="card"><h3>8 · Comparativo de satisfacción por tipo de usuario</h3><p class="subtitle">Índice de satisfacción (0-100) por segmento de usuario</p>
+      <canvas id="chUserSat"></canvas>
+      <div class="interp" id="interpUserSat"></div>
+    </div>
+    <div class="card"><h3>Volumen de respuestas por tipo de usuario</h3><p class="subtitle">Cantidad de encuestas respondidas por cada segmento</p>
+      <canvas id="chUserVol"></canvas>
+      <div class="interp" id="interpUserVol"></div>
+    </div>
+  </div>
+</section>
+
+<!-- INDICADORES -->
+<section class="tabpanel" id="tab-indicadores">
+  <div class="card full"><h3>9 · Indicadores de satisfacción por servicio (distribución 100%)</h3><p class="subtitle">Composición Excelente / Bueno / Regular / Deficiente por cada indicador de gestión evaluado</p>
+    <canvas id="chIndStack" style="max-height:340px"></canvas>
+    <div class="interp" id="interpIndStack"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>10 · Tendencia comparativa de indicadores</h3><p class="subtitle">Índice global (0-100) de cada indicador, ordenado de mayor a menor</p>
+      <canvas id="chIndTrend"></canvas>
+      <div class="interp" id="interpIndTrend"></div>
+    </div>
+    <div class="card"><h3>Estadística descriptiva por indicador</h3><p class="subtitle">Escala numérica: Deficiente=1, Regular=2, Bueno=3, Excelente=4</p>
+      <table id="tblStats"></table>
+    </div>
+  </div>
+  <div class="card full"><h3>Tabla comparativa de indicadores de gestión</h3><p class="subtitle">Resultados detallados por indicador — cifras absolutas y porcentuales</p>
+    <table id="tblIndicadores"></table>
+  </div>
+
+  <div class="card full" style="border-left:4px solid var(--blue);">
+    <h3>¿Por qué el índice global es 88.5 y no más cercano a 100?</h3>
+    <p class="subtitle">Nota metodológica — de dónde vienen los puntos "perdidos" frente al máximo posible</p>
+    <p style="font-size:13px; margin-bottom:12px;">El índice convierte cada respuesta a puntos — <strong>Excelente = 100, Bueno = 75, Regular = 50, Deficiente = 0</strong> — y promedia. El 95.7% de las 15.152 respuestas de indicador recibidas fueron <strong>Excelente o Bueno</strong>, una valoración ampliamente positiva. Sin embargo, "Bueno" no vale lo mismo que "Excelente": resta 25 puntos por respuesta, y como el 36.1% de las respuestas cayeron en esa categoría, es matemáticamente la principal causa de que el índice no esté más cerca de 100 — no una señal de insatisfacción real.</p>
+    <canvas id="chLostPoints" style="max-height:220px"></canvas>
+    <div class="interp" id="interpLostPoints"></div>
+  </div>
+</section>
+
+<!-- COMENTARIOS -->
+<section class="tabpanel" id="tab-comentarios">
+  <div class="grid2">
+    <div class="card"><h3>11 · Distribución de comentarios por sentimiento</h3><p class="subtitle">Clasificación automática de 6.363 comentarios abiertos no triviales</p>
+      <canvas id="chSentiment"></canvas>
+      <div class="interp" id="interpSentiment"></div>
+    </div>
+    <div class="card"><h3>Términos más frecuentes en los comentarios</h3><p class="subtitle">Nube de palabras — tamaño proporcional a la frecuencia</p>
+      <div class="wordcloud" id="wordcloud"></div>
+    </div>
+  </div>
+  <div class="card full"><h3>12 · Pareto de categorías temáticas en los comentarios</h3><p class="subtitle">Frecuencia de mención por categoría y porcentaje acumulado (regla 80/20)</p>
+    <canvas id="chPareto" style="max-height:360px"></canvas>
+    <div class="interp" id="interpPareto"></div>
+  </div>
+  <div class="card full"><h3>13 · Resumen temático de comentarios</h3><p class="subtitle">Categoría, frecuencia, porcentaje y ejemplos representativos (anonimizados)</p>
+    <table id="tblCategorias"></table>
+  </div>
+</section>
+
+<!-- PROGRAMA ACADEMICO -->
+<section class="tabpanel" id="tab-progacad">
+  <div class="card full"><p class="subtitle" style="margin-bottom:0">Fuente: formato institucional "Encuesta Satisfacción de Servicios CRAI-Biblioteca" · Dirección de Planeación y Efectividad Institucional · Proceso de Autoevaluación con fines de Renovación de Acreditación · 45 programas académicos · 282 combinaciones programa × ítem evaluado</p></div>
+
+  <div class="grid2">
+    <div class="card full" style="grid-column:1/-1"><h3>14 · Índice de satisfacción por programa académico</h3><p class="subtitle">Índice ponderado (0-100) sobre todos los ítems evaluados de cada programa. Use el filtro para explorar</p>
+      <canvas id="chProgAcad" style="height:900px"></canvas>
+      <div class="interp" id="interpProgAcad"></div>
+    </div>
+  </div>
+
+  <div class="card full">
+    <h3>Percepción del servicio por programa académico e ítem evaluado</h3>
+    <p class="subtitle">Detalle de respuestas Excelente / Bueno / Regular / Deficiente por programa académico y componente del servicio (formato institucional de acreditación)</p>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+      <select id="filtProgram" style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:12.5px; min-width:260px;"></select>
+      <select id="filtItem" style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:12.5px; min-width:200px;"></select>
+      <input id="filtSearch" placeholder="Buscar programa académico..." style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:12.5px; flex:1; min-width:200px;">
+    </div>
+    <div style="max-height:520px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
+      <table id="tblProgAcad"></table>
+    </div>
+    <div class="interp" id="interpProgAcadTable"></div>
+  </div>
+</section>
+
+<!-- PLAN DE ACCION -->
+<section class="tabpanel" id="tab-plan">
+  <div class="card full"><p class="subtitle" style="margin-bottom:0">Puntos fuertes y puntos a mejorar identificados en cada uno de los 9 servicios del CRAI-Biblioteca, ordenados de mayor a menor índice de satisfacción, junto con el plan de acción institucional priorizado para el semestre siguiente.</p></div>
+
+  <div id="planServiceCards"></div>
+
+  <div class="card full"><h3>Matriz de acciones priorizadas</h3><p class="subtitle">Plan de acción institucional — 8 iniciativas para el semestre siguiente</p>
+    <table id="tblPlanAcciones"></table>
+  </div>
+</section>
+
+</main>
+
+<footer>CRAI-Biblioteca · Dashboard generado a partir de 9 encuestas institucionales · Periodo Enero-Junio 2026 · Documento de uso interno para toma de decisiones</footer>
+
+<script>
+const DATA = {"global_ind": {"Material": {"n": 2868, "Excelente": 1569, "Bueno": 1139, "Regular": 132, "Deficiente": 28, "%Excelente": 54.7, "%Bueno": 39.7, "%Regular": 4.6, "%Deficiente": 1.0, "indice": 86.8}, "Recursos": {"n": 2868, "Excelente": 1623, "Bueno": 1076, "Regular": 132, "Deficiente": 37, "%Excelente": 56.6, "%Bueno": 37.5, "%Regular": 4.6, "%Deficiente": 1.3, "indice": 87.0}, "Recursos_Digitales": {"n": 1984, "Excelente": 1296, "Bueno": 625, "Regular": 48, "Deficiente": 15, "%Excelente": 65.3, "%Bueno": 31.5, "%Regular": 2.4, "%Deficiente": 0.8, "indice": 90.2}, "Atencion": {"n": 2503, "Excelente": 1513, "Bueno": 894, "Regular": 88, "Deficiente": 8, "%Excelente": 60.4, "%Bueno": 35.7, "%Regular": 3.5, "%Deficiente": 0.3, "indice": 89.0}, "Espacios": {"n": 1953, "Excelente": 1253, "Bueno": 646, "Regular": 49, "Deficiente": 5, "%Excelente": 64.2, "%Bueno": 33.1, "%Regular": 2.5, "%Deficiente": 0.3, "indice": 90.2}, "Servicios": {"n": 988, "Excelente": 576, "Bueno": 388, "Regular": 20, "Deficiente": 4, "%Excelente": 58.3, "%Bueno": 39.3, "%Regular": 2.0, "%Deficiente": 0.4, "indice": 88.8}, "Redes_Sociales": {"n": 981, "Excelente": 446, "Bueno": 463, "Regular": 66, "Deficiente": 6, "%Excelente": 45.5, "%Bueno": 47.2, "%Regular": 6.7, "%Deficiente": 0.6, "indice": 84.2}, "Capacitador": {"n": 972, "Excelente": 739, "Bueno": 222, "Regular": 11, "Deficiente": 0, "%Excelente": 76.0, "%Bueno": 22.8, "%Regular": 1.1, "%Deficiente": 0.0, "indice": 93.7}, "Pensamiento_Critico": {"n": 35, "Excelente": 20, "Bueno": 14, "Regular": 1, "Deficiente": 0, "%Excelente": 57.1, "%Bueno": 40.0, "%Regular": 2.9, "%Deficiente": 0.0, "indice": 88.6}}, "matrix": {"Curso Piloso": {"Material": 81.4, "Recursos": 85.5, "Atencion": 84.1}, "Dr. Tesis": {"Material": 80.1, "Recursos": 75.1}, "Formación de Usuarios": {"Material": 92.9, "Recursos": 92.0, "Recursos_Digitales": 93.1, "Atencion": 92.3, "Espacios": 92.0, "Capacitador": 93.7}, "Experiencias Culturales": {"Atencion": 93.6, "Pensamiento_Critico": 88.6}, "Familia que Lee": {"Atencion": 98.2}, "RIAA": {"Recursos_Digitales": 100.0, "Atencion": 100.0, "Servicios": 100.0}, "Servicios para el Aprendizaje": {"Material": 86.4, "Recursos": 88.2, "Recursos_Digitales": 88.4, "Atencion": 87.7, "Espacios": 88.3, "Servicios": 88.6, "Redes_Sociales": 84.3}, "Servicios para la Investigación": {"Atencion": 96.7, "Espacios": 96.7, "Servicios": 91.7, "Redes_Sociales": 81.7}, "Bases de Datos": {"Recursos_Digitales": 60.9}}, "survey_overall": {"Curso Piloso": {"n_respuestas": 494, "indice_satisfaccion": 83.7}, "Dr. Tesis": {"n_respuestas": 436, "indice_satisfaccion": 77.6}, "Formación de Usuarios": {"n_respuestas": 972, "indice_satisfaccion": 92.7}, "Experiencias Culturales": {"n_respuestas": 35, "indice_satisfaccion": 91.1}, "Familia que Lee": {"n_respuestas": 14, "indice_satisfaccion": 98.2}, "RIAA": {"n_respuestas": 7, "indice_satisfaccion": 100.0}, "Servicios para el Aprendizaje": {"n_respuestas": 966, "indice_satisfaccion": 87.4}, "Servicios para la Investigación": {"n_respuestas": 15, "indice_satisfaccion": 91.7}, "Bases de Datos": {"n_respuestas": 41, "indice_satisfaccion": 60.9}}, "user_overall": {"Estudiante de primer semestre": {"n": 1713, "indice": 88.8}, "Estudiante": {"n": 1185, "indice": 87.7}, "Egresado": {"n": 9, "indice": 93.6}, "Profesor": {"n": 14, "indice": 91.0}, "Administrativo": {"n": 23, "indice": 96.4}, "Invitado - Visitante": {"n": 36, "indice": 92.8}}, "cat_table": [{"categoria": "Otros", "frecuencia": 4315, "pct": 67.8}, {"categoria": "Capacitación", "frecuencia": 1192, "pct": 18.7}, {"categoria": "Comunicación", "frecuencia": 412, "pct": 6.5}, {"categoria": "Infraestructura", "frecuencia": 318, "pct": 5.0}, {"categoria": "Recursos", "frecuencia": 307, "pct": 4.8}, {"categoria": "Horarios", "frecuencia": 204, "pct": 3.2}, {"categoria": "Atención", "frecuencia": 192, "pct": 3.0}, {"categoria": "Material", "frecuencia": 168, "pct": 2.6}, {"categoria": "Plataforma", "frecuencia": 92, "pct": 1.4}, {"categoria": "Tecnología", "frecuencia": 84, "pct": 1.3}, {"categoria": "Personal", "frecuencia": 65, "pct": 1.0}], "sentiment": {"Neutro": 3850, "Positivo": 2087, "Negativo": 426}, "desc_stats": {"Material": {"promedio": 3.48, "mediana": 4.0, "moda": 4, "desv_std": 0.63, "n": 2868}, "Recursos": {"promedio": 3.49, "mediana": 4.0, "moda": 4, "desv_std": 0.65, "n": 2868}, "Recursos_Digitales": {"promedio": 3.61, "mediana": 4.0, "moda": 4, "desv_std": 0.58, "n": 1984}, "Atencion": {"promedio": 3.56, "mediana": 4.0, "moda": 4, "desv_std": 0.58, "n": 2503}, "Espacios": {"promedio": 3.61, "mediana": 4.0, "moda": 4, "desv_std": 0.55, "n": 1953}, "Servicios": {"promedio": 3.55, "mediana": 4.0, "moda": 4, "desv_std": 0.56, "n": 988}, "Redes_Sociales": {"promedio": 3.38, "mediana": 3.0, "moda": 3, "desv_std": 0.64, "n": 981}, "Capacitador": {"promedio": 3.75, "mediana": 4.0, "moda": 4, "desv_std": 0.46, "n": 972}, "Pensamiento_Critico": {"promedio": 3.54, "mediana": 4.0, "moda": 4, "desv_std": 0.56, "n": 35}}, "top_words": [["tengo", 567], ["curso", 387], ["sugerencias", 331], ["información", 328], ["actividades", 290], ["mejorar", 283], ["útil", 278], ["mucho", 239], ["parece", 237], ["excelente", 228], ["ninguna", 227], ["mejor", 208], ["resultó", 205], ["crai", 190], ["aprendió", 188], ["nuevo", 180], ["poco", 174], ["videos", 174], ["preguntas", 151], ["espacios", 148], ["recursos", 148], ["hacer", 147], ["comentarios", 140], ["trabajos", 137], ["bueno", 137], ["manera", 137], ["momento", 135], ["estudiantes", 133], ["sugerencia", 131], ["considero", 131], ["datos", 120], ["cosas", 108], ["forma", 105], ["siento", 104], ["temas", 104], ["trabajo", 104], ["bastante", 103], ["ahora", 103], ["búsqueda", 100], ["creo", 100]], "overall_score": {"media": 83.0, "mediana": 88.9, "std": 19.0, "media_ponderada": 88.5}};
+const PROGACAD_DETAIL = [{"programa": "Administración", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 12, "bue": 13, "reg": 0, "def": 0, "tot": 25, "idx": 87.0}, {"programa": "Administración", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 12, "bue": 12, "reg": 1, "def": 0, "tot": 25, "idx": 86.0}, {"programa": "Administración", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 8, "bue": 8, "reg": 1, "def": 0, "tot": 17, "idx": 85.3}, {"programa": "Administración", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 8, "bue": 7, "reg": 2, "def": 0, "tot": 17, "idx": 83.8}, {"programa": "Administración", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 8, "bue": 8, "reg": 1, "def": 0, "tot": 17, "idx": 85.3}, {"programa": "Administración", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 8, "bue": 8, "reg": 1, "def": 0, "tot": 17, "idx": 85.3}, {"programa": "Administración de Empresas - Modalidad Dual", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 18, "bue": 10, "reg": 2, "def": 0, "tot": 30, "idx": 88.3}, {"programa": "Administración de Empresas - Modalidad Dual", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 17, "bue": 12, "reg": 1, "def": 0, "tot": 30, "idx": 88.3}, {"programa": "Administración de Empresas - Modalidad Dual", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 7, "bue": 1, "reg": 0, "def": 1, "tot": 9, "idx": 86.1}, {"programa": "Administración de Empresas - Modalidad Dual", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 6, "bue": 2, "reg": 1, "def": 0, "tot": 9, "idx": 88.9}, {"programa": "Administración de Empresas - Modalidad Dual", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 6, "bue": 2, "reg": 1, "def": 0, "tot": 9, "idx": 88.9}, {"programa": "Administración de Empresas - Modalidad Dual", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 6, "bue": 2, "reg": 1, "def": 0, "tot": 9, "idx": 88.9}, {"programa": "Administrativo", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 5, "bue": 2, "reg": 0, "def": 0, "tot": 7, "idx": 92.9}, {"programa": "Administrativo", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 6, "bue": 1, "reg": 0, "def": 0, "tot": 7, "idx": 96.4}, {"programa": "Administrativo", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 6, "bue": 1, "reg": 0, "def": 0, "tot": 7, "idx": 96.4}, {"programa": "Administrativo", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 7, "bue": 0, "reg": 0, "def": 0, "tot": 7, "idx": 100.0}, {"programa": "Administrativo", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 6, "bue": 1, "reg": 0, "def": 0, "tot": 7, "idx": 96.4}, {"programa": "Administrativo", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 7, "bue": 0, "reg": 0, "def": 0, "tot": 7, "idx": 100.0}, {"programa": "Arquitectura", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 41, "bue": 28, "reg": 5, "def": 1, "tot": 75, "idx": 86.0}, {"programa": "Arquitectura", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 41, "bue": 30, "reg": 4, "def": 0, "tot": 75, "idx": 87.3}, {"programa": "Arquitectura", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 40, "bue": 16, "reg": 3, "def": 0, "tot": 59, "idx": 90.7}, {"programa": "Arquitectura", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 49, "bue": 22, "reg": 3, "def": 0, "tot": 74, "idx": 90.5}, {"programa": "Arquitectura", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 40, "bue": 18, "reg": 1, "def": 0, "tot": 59, "idx": 91.5}, {"programa": "Arquitectura", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 18, "bue": 16, "reg": 2, "def": 0, "tot": 36, "idx": 86.1}, {"programa": "Arquitectura", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 17, "bue": 16, "reg": 3, "def": 0, "tot": 36, "idx": 84.7}, {"programa": "Arquitectura", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 20, "bue": 3, "reg": 0, "def": 0, "tot": 23, "idx": 96.7}, {"programa": "Cine", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 33, "bue": 39, "reg": 3, "def": 2, "tot": 77, "idx": 82.8}, {"programa": "Cine", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 35, "bue": 31, "reg": 7, "def": 4, "tot": 77, "idx": 80.2}, {"programa": "Cine", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 12, "bue": 20, "reg": 1, "def": 0, "tot": 33, "idx": 83.3}, {"programa": "Cine", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 25, "bue": 24, "reg": 1, "def": 0, "tot": 50, "idx": 87.0}, {"programa": "Cine", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 25, "bue": 8, "reg": 0, "def": 0, "tot": 33, "idx": 93.9}, {"programa": "Cine", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 13, "bue": 7, "reg": 0, "def": 1, "tot": 21, "idx": 86.9}, {"programa": "Cine", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 12, "bue": 9, "reg": 0, "def": 0, "tot": 21, "idx": 89.3}, {"programa": "Cine", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 8, "bue": 4, "reg": 0, "def": 0, "tot": 12, "idx": 91.7}, {"programa": "Cine", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Comunicación Social - Periodismo", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 60, "bue": 35, "reg": 9, "def": 2, "tot": 106, "idx": 85.6}, {"programa": "Comunicación Social - Periodismo", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 60, "bue": 34, "reg": 9, "def": 3, "tot": 106, "idx": 84.9}, {"programa": "Comunicación Social - Periodismo", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 49, "bue": 19, "reg": 2, "def": 0, "tot": 70, "idx": 91.8}, {"programa": "Comunicación Social - Periodismo", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 54, "bue": 32, "reg": 2, "def": 1, "tot": 89, "idx": 88.8}, {"programa": "Comunicación Social - Periodismo", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 48, "bue": 18, "reg": 4, "def": 0, "tot": 70, "idx": 90.7}, {"programa": "Comunicación Social - Periodismo", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 22, "bue": 11, "reg": 3, "def": 0, "tot": 36, "idx": 88.2}, {"programa": "Comunicación Social - Periodismo", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 18, "bue": 16, "reg": 2, "def": 0, "tot": 36, "idx": 86.1}, {"programa": "Comunicación Social - Periodismo", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 29, "bue": 4, "reg": 1, "def": 0, "tot": 34, "idx": 95.6}, {"programa": "Contaduría Pública", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 136, "bue": 87, "reg": 12, "def": 0, "tot": 235, "idx": 88.2}, {"programa": "Contaduría Pública", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 139, "bue": 87, "reg": 6, "def": 3, "tot": 235, "idx": 88.2}, {"programa": "Contaduría Pública", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 137, "bue": 46, "reg": 8, "def": 1, "tot": 192, "idx": 91.4}, {"programa": "Contaduría Pública", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 140, "bue": 92, "reg": 5, "def": 1, "tot": 238, "idx": 88.9}, {"programa": "Contaduría Pública", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 128, "bue": 66, "reg": 2, "def": 1, "tot": 197, "idx": 90.6}, {"programa": "Contaduría Pública", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 57, "bue": 42, "reg": 1, "def": 1, "tot": 101, "idx": 88.1}, {"programa": "Contaduría Pública", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 54, "bue": 40, "reg": 6, "def": 1, "tot": 101, "idx": 86.1}, {"programa": "Contaduría Pública", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 75, "bue": 18, "reg": 3, "def": 0, "tot": 96, "idx": 93.8}, {"programa": "Derecho", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 53, "bue": 27, "reg": 0, "def": 1, "tot": 81, "idx": 90.4}, {"programa": "Derecho", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 52, "bue": 27, "reg": 2, "def": 0, "tot": 81, "idx": 90.4}, {"programa": "Derecho", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 36, "bue": 18, "reg": 1, "def": 0, "tot": 55, "idx": 90.9}, {"programa": "Derecho", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 49, "bue": 30, "reg": 2, "def": 0, "tot": 81, "idx": 89.5}, {"programa": "Derecho", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 33, "bue": 21, "reg": 1, "def": 0, "tot": 55, "idx": 89.5}, {"programa": "Derecho", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 14, "bue": 15, "reg": 0, "def": 0, "tot": 29, "idx": 87.1}, {"programa": "Derecho", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 13, "bue": 16, "reg": 0, "def": 0, "tot": 29, "idx": 86.2}, {"programa": "Derecho", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 19, "bue": 7, "reg": 0, "def": 0, "tot": 26, "idx": 93.3}, {"programa": "Diseño Industrial", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 3, "bue": 3, "reg": 0, "def": 0, "tot": 6, "idx": 87.5}, {"programa": "Diseño Industrial", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 3, "bue": 3, "reg": 0, "def": 0, "tot": 6, "idx": 87.5}, {"programa": "Diseño Industrial", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 1, "bue": 3, "reg": 0, "def": 0, "tot": 4, "idx": 81.2}, {"programa": "Diseño Industrial", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 4, "bue": 1, "reg": 0, "def": 0, "tot": 5, "idx": 95.0}, {"programa": "Diseño Industrial", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 2, "bue": 2, "reg": 0, "def": 0, "tot": 4, "idx": 87.5}, {"programa": "Diseño Industrial", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 2, "bue": 0, "reg": 0, "def": 0, "tot": 2, "idx": 100.0}, {"programa": "Diseño Industrial", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 0, "bue": 2, "reg": 0, "def": 0, "tot": 2, "idx": 75.0}, {"programa": "Diseño Industrial", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 2, "bue": 0, "reg": 0, "def": 0, "tot": 2, "idx": 100.0}, {"programa": "Diseño de la Comunicación Gráfica", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 42, "bue": 46, "reg": 13, "def": 5, "tot": 106, "idx": 78.3}, {"programa": "Diseño de la Comunicación Gráfica", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 37, "bue": 45, "reg": 14, "def": 10, "tot": 106, "idx": 73.3}, {"programa": "Diseño de la Comunicación Gráfica", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 31, "bue": 14, "reg": 1, "def": 0, "tot": 46, "idx": 91.3}, {"programa": "Diseño de la Comunicación Gráfica", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 32, "bue": 24, "reg": 1, "def": 0, "tot": 57, "idx": 88.6}, {"programa": "Diseño de la Comunicación Gráfica", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 28, "bue": 18, "reg": 2, "def": 0, "tot": 48, "idx": 88.5}, {"programa": "Diseño de la Comunicación Gráfica", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 14, "bue": 12, "reg": 0, "def": 0, "tot": 26, "idx": 88.5}, {"programa": "Diseño de la Comunicación Gráfica", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 14, "bue": 10, "reg": 2, "def": 0, "tot": 26, "idx": 86.5}, {"programa": "Diseño de la Comunicación Gráfica", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 14, "bue": 8, "reg": 0, "def": 0, "tot": 22, "idx": 90.9}, {"programa": "Diseño de la Comunicación Gráfica", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 3, "bue": 0, "reg": 0, "def": 0, "tot": 3, "idx": 100.0}, {"programa": "Docente", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 5, "bue": 0, "reg": 0, "def": 0, "tot": 5, "idx": 100.0}, {"programa": "Docente", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 5, "bue": 0, "reg": 0, "def": 0, "tot": 5, "idx": 100.0}, {"programa": "Docente", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 5, "bue": 0, "reg": 0, "def": 0, "tot": 5, "idx": 100.0}, {"programa": "Docente", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 5, "bue": 0, "reg": 0, "def": 0, "tot": 5, "idx": 100.0}, {"programa": "Docente", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 5, "bue": 0, "reg": 0, "def": 0, "tot": 5, "idx": 100.0}, {"programa": "Docente", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 5, "bue": 0, "reg": 0, "def": 0, "tot": 5, "idx": 100.0}, {"programa": "Especialización en Finanzas", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Especialización en Finanzas", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Especialización en Finanzas", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Especialización en Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 2, "bue": 3, "reg": 2, "def": 1, "tot": 8, "idx": 65.6}, {"programa": "Especialización en Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 2, "bue": 3, "reg": 0, "def": 3, "tot": 8, "idx": 53.1}, {"programa": "Especialización en Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Especialización en Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Especialización en Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Especialización en Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Especialización en Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Especialización en Inteligencia de Negocios con Énfasis en Big Data", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Especialización en Inteligencia de Negocios con Énfasis en Big Data", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Facultad de Ciencias Empresariales y Jurídicas", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Facultad de Ciencias Empresariales y Jurídicas", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Facultad de Ciencias Empresariales y Jurídicas", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Facultad de Ciencias Empresariales y Jurídicas", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Facultad de Ciencias Empresariales y Jurídicas", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 0, "bue": 2, "reg": 0, "def": 0, "tot": 2, "idx": 75.0}, {"programa": "Facultad de Ciencias Empresariales y Jurídicas", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Facultad de Ciencias Empresariales y Jurídicas", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Facultad de Comunicación Social, Humanidades y Artes", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Facultad de Comunicación Social, Humanidades y Artes", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Facultad de Comunicación Social, Humanidades y Artes", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Facultad de Comunicación Social, Humanidades y Artes", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Facultad de Comunicación Social, Humanidades y Artes", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Facultad de Comunicación Social, Humanidades y Artes", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Facultad de Comunicación Social, Humanidades y Artes", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Facultad de Ingeniería y Ciencias Básicas", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Facultad de Ingeniería y Ciencias Básicas", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Ingeniería Ambiental", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 8, "bue": 7, "reg": 1, "def": 0, "tot": 16, "idx": 85.9}, {"programa": "Ingeniería Ambiental", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 5, "bue": 7, "reg": 4, "def": 0, "tot": 16, "idx": 76.6}, {"programa": "Ingeniería Ambiental", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Ingeniería Ambiental", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Ingeniería Ambiental", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Ingeniería Ambiental", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Ingeniería Ambiental", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Ingeniería Biomédica", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 65, "bue": 63, "reg": 5, "def": 0, "tot": 133, "idx": 86.3}, {"programa": "Ingeniería Biomédica", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 74, "bue": 52, "reg": 7, "def": 0, "tot": 133, "idx": 87.6}, {"programa": "Ingeniería Biomédica", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 56, "bue": 24, "reg": 1, "def": 0, "tot": 81, "idx": 92.0}, {"programa": "Ingeniería Biomédica", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 66, "bue": 34, "reg": 2, "def": 0, "tot": 102, "idx": 90.7}, {"programa": "Ingeniería Biomédica", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 54, "bue": 24, "reg": 3, "def": 0, "tot": 81, "idx": 90.7}, {"programa": "Ingeniería Biomédica", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 33, "bue": 20, "reg": 1, "def": 0, "tot": 54, "idx": 89.8}, {"programa": "Ingeniería Biomédica", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 26, "bue": 22, "reg": 6, "def": 0, "tot": 54, "idx": 84.3}, {"programa": "Ingeniería Biomédica", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 23, "bue": 4, "reg": 0, "def": 0, "tot": 27, "idx": 96.3}, {"programa": "Ingeniería Electrónica y Telecomunicaciones", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 2, "bue": 0, "reg": 0, "def": 1, "tot": 3, "idx": 66.7}, {"programa": "Ingeniería Electrónica y Telecomunicaciones", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 1, "bue": 1, "reg": 0, "def": 1, "tot": 3, "idx": 58.3}, {"programa": "Ingeniería Eléctrica", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 44, "bue": 37, "reg": 2, "def": 1, "tot": 84, "idx": 86.6}, {"programa": "Ingeniería Eléctrica", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 45, "bue": 35, "reg": 3, "def": 1, "tot": 84, "idx": 86.6}, {"programa": "Ingeniería Eléctrica", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 43, "bue": 14, "reg": 0, "def": 0, "tot": 57, "idx": 93.9}, {"programa": "Ingeniería Eléctrica", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 43, "bue": 32, "reg": 3, "def": 1, "tot": 79, "idx": 86.7}, {"programa": "Ingeniería Eléctrica", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 36, "bue": 20, "reg": 1, "def": 0, "tot": 57, "idx": 90.4}, {"programa": "Ingeniería Eléctrica", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 20, "bue": 11, "reg": 0, "def": 0, "tot": 31, "idx": 91.1}, {"programa": "Ingeniería Eléctrica", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 17, "bue": 11, "reg": 3, "def": 0, "tot": 31, "idx": 86.3}, {"programa": "Ingeniería Eléctrica", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 19, "bue": 7, "reg": 0, "def": 0, "tot": 26, "idx": 93.3}, {"programa": "Ingeniería Empresarial", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 2, "bue": 1, "reg": 0, "def": 0, "tot": 3, "idx": 91.7}, {"programa": "Ingeniería Empresarial", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 2, "bue": 1, "reg": 0, "def": 0, "tot": 3, "idx": 91.7}, {"programa": "Ingeniería Empresarial", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 2, "bue": 0, "reg": 0, "def": 0, "tot": 2, "idx": 100.0}, {"programa": "Ingeniería Empresarial", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 2, "bue": 0, "reg": 0, "def": 0, "tot": 2, "idx": 100.0}, {"programa": "Ingeniería Empresarial", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 2, "bue": 0, "reg": 0, "def": 0, "tot": 2, "idx": 100.0}, {"programa": "Ingeniería Empresarial", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Ingeniería Industrial", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 68, "bue": 71, "reg": 9, "def": 3, "tot": 151, "idx": 83.3}, {"programa": "Ingeniería Industrial", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 72, "bue": 67, "reg": 11, "def": 1, "tot": 151, "idx": 84.6}, {"programa": "Ingeniería Industrial", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 53, "bue": 47, "reg": 0, "def": 0, "tot": 100, "idx": 88.2}, {"programa": "Ingeniería Industrial", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 58, "bue": 69, "reg": 10, "def": 2, "tot": 139, "idx": 82.6}, {"programa": "Ingeniería Industrial", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 57, "bue": 45, "reg": 0, "def": 0, "tot": 102, "idx": 89.0}, {"programa": "Ingeniería Industrial", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 18, "bue": 34, "reg": 0, "def": 0, "tot": 52, "idx": 83.7}, {"programa": "Ingeniería Industrial", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 10, "bue": 37, "reg": 5, "def": 0, "tot": 52, "idx": 77.4}, {"programa": "Ingeniería Industrial", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 36, "bue": 14, "reg": 0, "def": 0, "tot": 50, "idx": 93.0}, {"programa": "Ingeniería Industrial", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 0, "bue": 2, "reg": 0, "def": 0, "tot": 2, "idx": 75.0}, {"programa": "Ingeniería Informática", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 151, "bue": 77, "reg": 5, "def": 1, "tot": 234, "idx": 90.3}, {"programa": "Ingeniería Informática", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 163, "bue": 64, "reg": 6, "def": 1, "tot": 234, "idx": 91.5}, {"programa": "Ingeniería Informática", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 126, "bue": 37, "reg": 2, "def": 0, "tot": 165, "idx": 93.8}, {"programa": "Ingeniería Informática", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 151, "bue": 55, "reg": 5, "def": 0, "tot": 211, "idx": 92.3}, {"programa": "Ingeniería Informática", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 122, "bue": 40, "reg": 2, "def": 1, "tot": 165, "idx": 92.7}, {"programa": "Ingeniería Informática", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 69, "bue": 21, "reg": 0, "def": 0, "tot": 90, "idx": 94.2}, {"programa": "Ingeniería Informática", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 46, "bue": 40, "reg": 4, "def": 0, "tot": 90, "idx": 86.7}, {"programa": "Ingeniería Informática", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 64, "bue": 10, "reg": 1, "def": 0, "tot": 75, "idx": 96.0}, {"programa": "Ingeniería Informática", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Ingeniería Mecatrónica", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 106, "bue": 89, "reg": 4, "def": 1, "tot": 200, "idx": 87.4}, {"programa": "Ingeniería Mecatrónica", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 115, "bue": 78, "reg": 6, "def": 1, "tot": 200, "idx": 88.2}, {"programa": "Ingeniería Mecatrónica", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 93, "bue": 51, "reg": 3, "def": 1, "tot": 148, "idx": 89.7}, {"programa": "Ingeniería Mecatrónica", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 111, "bue": 64, "reg": 1, "def": 0, "tot": 176, "idx": 90.6}, {"programa": "Ingeniería Mecatrónica", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 96, "bue": 49, "reg": 2, "def": 1, "tot": 148, "idx": 90.4}, {"programa": "Ingeniería Mecatrónica", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 51, "bue": 38, "reg": 2, "def": 0, "tot": 91, "idx": 88.5}, {"programa": "Ingeniería Mecatrónica", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 38, "bue": 45, "reg": 8, "def": 0, "tot": 91, "idx": 83.2}, {"programa": "Ingeniería Mecatrónica", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 47, "bue": 10, "reg": 0, "def": 0, "tot": 57, "idx": 95.6}, {"programa": "Ingeniería Mecánica", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 87, "bue": 51, "reg": 3, "def": 1, "tot": 142, "idx": 89.3}, {"programa": "Ingeniería Mecánica", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 87, "bue": 47, "reg": 7, "def": 1, "tot": 142, "idx": 88.6}, {"programa": "Ingeniería Mecánica", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 55, "bue": 27, "reg": 3, "def": 0, "tot": 85, "idx": 90.3}, {"programa": "Ingeniería Mecánica", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 73, "bue": 31, "reg": 3, "def": 0, "tot": 107, "idx": 91.4}, {"programa": "Ingeniería Mecánica", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 56, "bue": 26, "reg": 3, "def": 0, "tot": 85, "idx": 90.6}, {"programa": "Ingeniería Mecánica", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 31, "bue": 18, "reg": 2, "def": 1, "tot": 52, "idx": 87.5}, {"programa": "Ingeniería Mecánica", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 30, "bue": 18, "reg": 4, "def": 0, "tot": 52, "idx": 87.5}, {"programa": "Ingeniería Mecánica", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 28, "bue": 5, "reg": 0, "def": 0, "tot": 33, "idx": 96.2}, {"programa": "Ingeniería Mecánica", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Ingeniería Multimedia", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 68, "bue": 58, "reg": 4, "def": 1, "tot": 131, "idx": 86.6}, {"programa": "Ingeniería Multimedia", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 70, "bue": 53, "reg": 6, "def": 2, "tot": 131, "idx": 86.1}, {"programa": "Ingeniería Multimedia", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 42, "bue": 35, "reg": 0, "def": 0, "tot": 77, "idx": 88.6}, {"programa": "Ingeniería Multimedia", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 54, "bue": 39, "reg": 6, "def": 0, "tot": 99, "idx": 87.1}, {"programa": "Ingeniería Multimedia", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 45, "bue": 30, "reg": 2, "def": 0, "tot": 77, "idx": 89.0}, {"programa": "Ingeniería Multimedia", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 29, "bue": 15, "reg": 0, "def": 0, "tot": 44, "idx": 91.5}, {"programa": "Ingeniería Multimedia", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 16, "bue": 23, "reg": 4, "def": 1, "tot": 44, "idx": 80.1}, {"programa": "Ingeniería Multimedia", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 24, "bue": 9, "reg": 0, "def": 0, "tot": 33, "idx": 93.2}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 179, "bue": 100, "reg": 9, "def": 1, "tot": 289, "idx": 89.4}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 190, "bue": 91, "reg": 8, "def": 0, "tot": 289, "idx": 90.7}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 173, "bue": 54, "reg": 4, "def": 1, "tot": 232, "idx": 92.9}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 178, "bue": 99, "reg": 12, "def": 1, "tot": 290, "idx": 89.1}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 164, "bue": 64, "reg": 5, "def": 0, "tot": 233, "idx": 92.1}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 86, "bue": 40, "reg": 4, "def": 0, "tot": 130, "idx": 90.8}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 70, "bue": 53, "reg": 6, "def": 1, "tot": 130, "idx": 86.7}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 75, "bue": 26, "reg": 2, "def": 0, "tot": 103, "idx": 92.7}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Investigación (RIAA)", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 7, "bue": 0, "reg": 0, "def": 0, "tot": 7, "idx": 100.0}, {"programa": "Investigación (RIAA)", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 7, "bue": 0, "reg": 0, "def": 0, "tot": 7, "idx": 100.0}, {"programa": "Investigación (RIAA)", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 7, "bue": 0, "reg": 0, "def": 0, "tot": 7, "idx": 100.0}, {"programa": "Invitado", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 16, "bue": 1, "reg": 0, "def": 0, "tot": 17, "idx": 98.5}, {"programa": "Invitado", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 10, "bue": 7, "reg": 0, "def": 0, "tot": 17, "idx": 89.7}, {"programa": "Invitado - Visitante", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 28, "bue": 5, "reg": 0, "def": 0, "tot": 33, "idx": 96.2}, {"programa": "Invitado - Visitante", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 24, "bue": 9, "reg": 0, "def": 0, "tot": 33, "idx": 93.2}, {"programa": "Invitado - Visitante", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 24, "bue": 9, "reg": 0, "def": 0, "tot": 33, "idx": 93.2}, {"programa": "Invitado - Visitante", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 24, "bue": 9, "reg": 0, "def": 0, "tot": 33, "idx": 93.2}, {"programa": "Invitado - Visitante", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 26, "bue": 7, "reg": 0, "def": 0, "tot": 33, "idx": 94.7}, {"programa": "Invitado - Visitante", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Invitado - Visitante", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Invitado - Visitante", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 26, "bue": 6, "reg": 0, "def": 0, "tot": 32, "idx": 95.3}, {"programa": "Maestría en Administración de Empresas", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 15, "bue": 7, "reg": 3, "def": 0, "tot": 25, "idx": 87.0}, {"programa": "Maestría en Administración de Empresas", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 14, "bue": 9, "reg": 2, "def": 0, "tot": 25, "idx": 87.0}, {"programa": "Maestría en Administración de Empresas", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 9, "bue": 6, "reg": 3, "def": 0, "tot": 18, "idx": 83.3}, {"programa": "Maestría en Administración de Empresas", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 14, "bue": 3, "reg": 1, "def": 0, "tot": 18, "idx": 93.1}, {"programa": "Maestría en Administración de Empresas", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 12, "bue": 6, "reg": 0, "def": 0, "tot": 18, "idx": 91.7}, {"programa": "Maestría en Administración de Empresas", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 14, "bue": 4, "reg": 0, "def": 0, "tot": 18, "idx": 94.4}, {"programa": "Maestría en Gerencia en Ingeniería", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 3, "bue": 8, "reg": 0, "def": 0, "tot": 11, "idx": 81.8}, {"programa": "Maestría en Gerencia en Ingeniería", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 3, "bue": 8, "reg": 0, "def": 0, "tot": 11, "idx": 81.8}, {"programa": "Maestría en Gerencia en Ingeniería", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 6, "bue": 3, "reg": 0, "def": 0, "tot": 9, "idx": 91.7}, {"programa": "Maestría en Gerencia en Ingeniería", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 4, "bue": 4, "reg": 1, "def": 0, "tot": 9, "idx": 83.3}, {"programa": "Maestría en Gerencia en Ingeniería", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 2, "bue": 5, "reg": 2, "def": 0, "tot": 9, "idx": 75.0}, {"programa": "Maestría en Gerencia en Ingeniería", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 3, "bue": 6, "reg": 0, "def": 0, "tot": 9, "idx": 83.3}, {"programa": "Maestría en Gestión Ambiental y Desarrollo Sostenible", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Maestría en Gestión Ambiental y Desarrollo Sostenible", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "Maestría en Ingeniería de Desarrollo de Productos", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 6, "bue": 13, "reg": 0, "def": 0, "tot": 19, "idx": 82.9}, {"programa": "Maestría en Ingeniería de Desarrollo de Productos", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 5, "bue": 14, "reg": 0, "def": 0, "tot": 19, "idx": 81.6}, {"programa": "Maestría en Ingeniería de Desarrollo de Productos", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 9, "bue": 8, "reg": 0, "def": 0, "tot": 17, "idx": 88.2}, {"programa": "Maestría en Ingeniería de Desarrollo de Productos", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 6, "bue": 11, "reg": 0, "def": 0, "tot": 17, "idx": 83.8}, {"programa": "Maestría en Ingeniería de Desarrollo de Productos", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 7, "bue": 9, "reg": 1, "def": 0, "tot": 17, "idx": 83.8}, {"programa": "Maestría en Ingeniería de Desarrollo de Productos", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 8, "bue": 9, "reg": 0, "def": 0, "tot": 17, "idx": 86.8}, {"programa": "Maestría en Sistemas Energéticos", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Maestría en Sistemas Energéticos", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Mercadeo y Negocios Internacionales", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 210, "bue": 155, "reg": 28, "def": 0, "tot": 393, "idx": 86.6}, {"programa": "Mercadeo y Negocios Internacionales", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 217, "bue": 156, "reg": 20, "def": 0, "tot": 393, "idx": 87.5}, {"programa": "Mercadeo y Negocios Internacionales", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 167, "bue": 95, "reg": 10, "def": 0, "tot": 272, "idx": 89.4}, {"programa": "Mercadeo y Negocios Internacionales", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 202, "bue": 122, "reg": 22, "def": 2, "tot": 348, "idx": 87.5}, {"programa": "Mercadeo y Negocios Internacionales", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 159, "bue": 98, "reg": 14, "def": 2, "tot": 273, "idx": 87.7}, {"programa": "Mercadeo y Negocios Internacionales", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 58, "bue": 49, "reg": 3, "def": 1, "tot": 111, "idx": 86.7}, {"programa": "Mercadeo y Negocios Internacionales", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 39, "bue": 62, "reg": 9, "def": 1, "tot": 111, "idx": 81.1}, {"programa": "Mercadeo y Negocios Internacionales", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 122, "bue": 38, "reg": 2, "def": 0, "tot": 162, "idx": 93.5}, {"programa": "Mercadeo y Negocios Internacionales", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 0, "bue": 1, "reg": 1, "def": 0, "tot": 2, "idx": 62.5}, {"programa": "Narrativas y Entretenimiento Digital", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 1, "bue": 1, "reg": 1, "def": 0, "tot": 3, "idx": 75.0}, {"programa": "Narrativas y Entretenimiento Digital", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 2, "bue": 1, "reg": 0, "def": 0, "tot": 3, "idx": 91.7}, {"programa": "Narrativas y Entretenimiento Digital", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 0, "bue": 2, "reg": 0, "def": 0, "tot": 2, "idx": 75.0}, {"programa": "Narrativas y Entretenimiento Digital", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 2, "bue": 1, "reg": 0, "def": 0, "tot": 3, "idx": 91.7}, {"programa": "Narrativas y Entretenimiento Digital", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Narrativas y Entretenimiento Digital", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Narrativas y Entretenimiento Digital", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 0, "bue": 1, "reg": 0, "def": 0, "tot": 1, "idx": 75.0}, {"programa": "Narrativas y Entretenimiento Digital", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 1, "bue": 0, "reg": 0, "def": 0, "tot": 1, "idx": 100.0}, {"programa": "No aplica", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 14, "bue": 11, "reg": 3, "def": 11, "tot": 39, "idx": 60.9}, {"programa": "No aplica", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 15, "bue": 2, "reg": 0, "def": 0, "tot": 17, "idx": 97.1}, {"programa": "No aplica", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 2, "bue": 1, "reg": 0, "def": 0, "tot": 3, "idx": 91.7}, {"programa": "Profesor", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 2, "bue": 0, "reg": 0, "def": 1, "tot": 3, "idx": 66.7}, {"programa": "Profesor", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 2, "bue": 1, "reg": 0, "def": 0, "tot": 3, "idx": 91.7}, {"programa": "Profesor", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 4, "bue": 0, "reg": 0, "def": 0, "tot": 4, "idx": 100.0}, {"programa": "Profesor", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 3, "bue": 1, "reg": 0, "def": 0, "tot": 4, "idx": 93.8}, {"programa": "Profesor", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 3, "bue": 1, "reg": 0, "def": 0, "tot": 4, "idx": 93.8}, {"programa": "Profesor", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 1, "bue": 3, "reg": 0, "def": 0, "tot": 4, "idx": 81.2}, {"programa": "Psicología", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 27, "bue": 32, "reg": 2, "def": 0, "tot": 61, "idx": 85.2}, {"programa": "Psicología", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 35, "bue": 25, "reg": 1, "def": 0, "tot": 61, "idx": 88.9}, {"programa": "Psicología", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 25, "bue": 17, "reg": 0, "def": 0, "tot": 42, "idx": 89.9}, {"programa": "Psicología", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 26, "bue": 33, "reg": 2, "def": 0, "tot": 61, "idx": 84.8}, {"programa": "Psicología", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 26, "bue": 16, "reg": 0, "def": 0, "tot": 42, "idx": 90.5}, {"programa": "Psicología", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 12, "bue": 9, "reg": 0, "def": 0, "tot": 21, "idx": 89.3}, {"programa": "Psicología", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 11, "bue": 9, "reg": 1, "def": 0, "tot": 21, "idx": 86.9}, {"programa": "Psicología", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 13, "bue": 8, "reg": 0, "def": 0, "tot": 21, "idx": 90.5}, {"programa": "Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 67, "bue": 56, "reg": 10, "def": 4, "tot": 137, "idx": 83.2}, {"programa": "Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 68, "bue": 57, "reg": 7, "def": 5, "tot": 137, "idx": 83.4}, {"programa": "Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 45, "bue": 30, "reg": 2, "def": 0, "tot": 77, "idx": 89.0}, {"programa": "Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 57, "bue": 39, "reg": 3, "def": 0, "tot": 99, "idx": 88.6}, {"programa": "Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 41, "bue": 34, "reg": 2, "def": 0, "tot": 77, "idx": 87.7}, {"programa": "Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 10, "bue": 21, "reg": 2, "def": 0, "tot": 33, "idx": 81.1}, {"programa": "Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 5, "bue": 23, "reg": 3, "def": 2, "tot": 33, "idx": 72.0}, {"programa": "Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 33, "bue": 11, "reg": 0, "def": 0, "tot": 44, "idx": 93.8}, {"programa": "Vicerrectoría de Investigaciones, Innovación y Emprendimiento", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 0, "bue": 2, "reg": 0, "def": 0, "tot": 2, "idx": 75.0}, {"programa": "Vicerrectoría de Investigaciones, Innovación y Emprendimiento", "periodo": "Enero - Junio 2026", "item": "Pensamiento Critico", "exc": 1, "bue": 1, "reg": 0, "def": 0, "tot": 2, "idx": 87.5}, {"programa": "Virtual - Contaduría Pública y Finanzas", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 15, "bue": 9, "reg": 0, "def": 0, "tot": 24, "idx": 90.6}, {"programa": "Virtual - Contaduría Pública y Finanzas", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 15, "bue": 9, "reg": 0, "def": 0, "tot": 24, "idx": 90.6}, {"programa": "Virtual - Contaduría Pública y Finanzas", "periodo": "Enero - Junio 2026", "item": "Recursos Digitales", "exc": 14, "bue": 5, "reg": 0, "def": 0, "tot": 19, "idx": 93.4}, {"programa": "Virtual - Contaduría Pública y Finanzas", "periodo": "Enero - Junio 2026", "item": "Atencion", "exc": 17, "bue": 7, "reg": 0, "def": 0, "tot": 24, "idx": 92.7}, {"programa": "Virtual - Contaduría Pública y Finanzas", "periodo": "Enero - Junio 2026", "item": "Espacios", "exc": 15, "bue": 4, "reg": 0, "def": 0, "tot": 19, "idx": 94.7}, {"programa": "Virtual - Contaduría Pública y Finanzas", "periodo": "Enero - Junio 2026", "item": "Servicios", "exc": 7, "bue": 3, "reg": 0, "def": 0, "tot": 10, "idx": 92.5}, {"programa": "Virtual - Contaduría Pública y Finanzas", "periodo": "Enero - Junio 2026", "item": "Redes Sociales", "exc": 7, "bue": 3, "reg": 0, "def": 0, "tot": 10, "idx": 92.5}, {"programa": "Virtual - Contaduría Pública y Finanzas", "periodo": "Enero - Junio 2026", "item": "Capacitador", "exc": 9, "bue": 0, "reg": 0, "def": 0, "tot": 9, "idx": 100.0}, {"programa": "Virtual - Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Material", "exc": 2, "bue": 2, "reg": 0, "def": 1, "tot": 5, "idx": 70.0}, {"programa": "Virtual - Publicidad en Medios Digitales", "periodo": "Enero - Junio 2026", "item": "Recursos", "exc": 2, "bue": 2, "reg": 0, "def": 1, "tot": 5, "idx": 70.0}];
+const PROGACAD_AGG = [{"programa": "Especialización en Finanzas", "n_total": 3.0, "idx": 100.0}, {"programa": "Docente", "n_total": 30.0, "idx": 100.0}, {"programa": "Maestría en Gestión Ambiental y Desarrollo Sostenible", "n_total": 2.0, "idx": 100.0}, {"programa": "Investigación (RIAA)", "n_total": 21.0, "idx": 100.0}, {"programa": "Facultad de Ingeniería y Ciencias Básicas", "n_total": 2.0, "idx": 100.0}, {"programa": "Administrativo", "n_total": 42.0, "idx": 97.0}, {"programa": "Ingeniería Empresarial", "n_total": 14.0, "idx": 94.6}, {"programa": "Invitado - Visitante", "n_total": 199.0, "idx": 94.3}, {"programa": "Invitado", "n_total": 34.0, "idx": 94.1}, {"programa": "Virtual - Contaduría Pública y Finanzas", "n_total": 139.0, "idx": 92.8}, {"programa": "Ingeniería Informática", "n_total": 1265.0, "idx": 92.0}, {"programa": "Ingeniería de Datos e Inteligencia Artificial", "n_total": 1697.0, "idx": 90.5}, {"programa": "Derecho", "n_total": 437.0, "idx": 89.9}, {"programa": "Ingeniería Mecánica", "n_total": 699.0, "idx": 89.8}, {"programa": "Contaduría Pública", "n_total": 1395.0, "idx": 89.3}, {"programa": "Maestría en Administración de Empresas", "n_total": 122.0, "idx": 89.1}, {"programa": "Ingeniería Biomédica", "n_total": 665.0, "idx": 89.0}, {"programa": "Ingeniería Mecatrónica", "n_total": 1111.0, "idx": 88.9}, {"programa": "Arquitectura", "n_total": 437.0, "idx": 88.8}, {"programa": "Diseño Industrial", "n_total": 31.0, "idx": 88.7}, {"programa": "Ingeniería Eléctrica", "n_total": 449.0, "idx": 88.7}, {"programa": "Profesor", "n_total": 22.0, "idx": 88.6}, {"programa": "Administración de Empresas - Modalidad Dual", "n_total": 96.0, "idx": 88.3}, {"programa": "Comunicación Social - Periodismo", "n_total": 547.0, "idx": 88.3}, {"programa": "Psicología", "n_total": 330.0, "idx": 87.8}, {"programa": "Mercadeo y Negocios Internacionales", "n_total": 2065.0, "idx": 87.7}, {"programa": "Ingeniería Multimedia", "n_total": 636.0, "idx": 87.3}, {"programa": "Facultad de Ciencias Empresariales y Jurídicas", "n_total": 14.0, "idx": 85.7}, {"programa": "Administración", "n_total": 118.0, "idx": 85.6}, {"programa": "Publicidad en Medios Digitales", "n_total": 637.0, "idx": 85.4}, {"programa": "Ingeniería Industrial", "n_total": 799.0, "idx": 85.0}, {"programa": "Cine", "n_total": 326.0, "idx": 85.0}, {"programa": "Narrativas y Entretenimiento Digital", "n_total": 16.0, "idx": 84.4}, {"programa": "Maestría en Ingeniería de Desarrollo de Productos", "n_total": 106.0, "idx": 84.4}, {"programa": "Diseño de la Comunicación Gráfica", "n_total": 440.0, "idx": 82.8}, {"programa": "Maestría en Gerencia en Ingeniería", "n_total": 58.0, "idx": 82.8}, {"programa": "Vicerrectoría de Investigaciones, Innovación y Emprendimiento", "n_total": 4.0, "idx": 81.2}, {"programa": "Ingeniería Ambiental", "n_total": 37.0, "idx": 81.1}, {"programa": "Maestría en Sistemas Energéticos", "n_total": 2.0, "idx": 75.0}, {"programa": "Especialización en Inteligencia de Negocios con Énfasis en Big Data", "n_total": 2.0, "idx": 75.0}, {"programa": "Facultad de Comunicación Social, Humanidades y Artes", "n_total": 7.0, "idx": 75.0}, {"programa": "No aplica", "n_total": 59.0, "idx": 72.9}, {"programa": "Virtual - Publicidad en Medios Digitales", "n_total": 10.0, "idx": 70.0}, {"programa": "Especialización en Inteligencia Artificial", "n_total": 21.0, "idx": 63.1}, {"programa": "Ingeniería Electrónica y Telecomunicaciones", "n_total": 6.0, "idx": 62.5}];
+const PLAN_DATA = {"RIAA": {"idx": 100.0, "n": 7, "fortalezas": ["Recomendación perfecta: 10/10 en la escala de recomendación a colegas.", "Alta percepción de ahorro de tiempo gracias al uso de herramientas de IA en la asesoría investigativa.", "Los tres sub-indicadores evaluados (Atención, Recursos Digitales, Servicios) alcanzan 100/100."], "mejoras": ["Muestra piloto muy pequeña (n=7); no permite generalizar resultados todavía.", "Ampliar la cobertura a más facultades y programas de posgrado.", "Consolidar un instrumento de medición más robusto antes de reportarlo como resultado definitivo."]}, "Familia que Lee": {"idx": 98.2, "n": 14, "fortalezas": ["Atención valorada como Excelente en el 92.9% de los casos.", "Alta probabilidad de recomendación del programa como iniciativa de lealtad.", "Comentarios abiertos mayoritariamente positivos, sin quejas registradas."], "mejoras": ["Bajo volumen de respuesta (n=14); cobertura limitada a un solo segmento (administrativos).", "Ampliar la convocatoria a otros tipos de usuario (estudiantes con hijos, egresados).", "Diseñar un instrumento de seguimiento longitudinal para medir impacto en el tiempo."]}, "Formación de Usuarios": {"idx": 92.7, "n": 972, "fortalezas": ["Todos los indicadores superan 92 puntos; el más consistente de las encuestas de alto volumen.", "El indicador \"Capacitador\" es el mejor evaluado de todo el sistema (93.7/100).", "Baja proporción de calificación \"Regular\" en Espacio Físico/Virtual (1.7%)."], "mejoras": ["Alto volumen de comentarios \"Otros\" sin categorización específica; mejorar el diseño de la pregunta abierta.", "Documentar y replicar las prácticas de los capacitadores mejor evaluados en otros programas del CRAI.", "Reforzar el conocimiento post-capacitación sobre recursos digitales, con seguimiento a 30 días."]}, "Experiencias Culturales": {"idx": 91.1, "n": 35, "fortalezas": ["Atención (93.6) y Pensamiento Crítico (88.6) bien evaluados.", "Alta valoración de la experiencia por parte de invitados y visitantes externos.", "Comentarios abiertos destacan el ambiente de respeto y libertad de expresión en las sesiones."], "mejoras": ["Muestra reducida (n=35); representación limitada de estudiantes regulares.", "Algunos comentarios mencionan infraestructura de los espacios culturales como aspecto a mejorar.", "Fortalecer la difusión de la oferta cultural entre la comunidad estudiantil."]}, "Servicios para la Investigación": {"idx": 91.7, "n": 15, "fortalezas": ["Atención y Espacios superan 96 puntos; muy bien evaluado por docentes.", "Alta satisfacción general en un servicio especializado y de acompañamiento personalizado.", "Sin registros de calificación \"Deficiente\" en ningún indicador."], "mejoras": ["Redes Sociales es el indicador más bajo del programa (81.7), aunque aceptable.", "Muestra pequeña (n=15); ampliar cobertura para validar tendencia.", "Reforzar la promoción de servicios de investigación por canales digitales."]}, "Servicios para el Aprendizaje": {"idx": 87.4, "n": 966, "fortalezas": ["Alto volumen de respuesta (966) con desempeño consistente en todos los indicadores (86-89 puntos).", "Servicios CRAI y Espacios están entre los mejor evaluados del programa (88.6 y 88.3).", "Buena valoración de la iniciativa de Biblioteca 24 horas mencionada en comentarios abiertos."], "mejoras": ["Redes Sociales es el indicador más bajo del programa (84.3).", "Material Bibliográfico por debajo del promedio institucional (86.4).", "231 comentarios clasificados en categoría Infraestructura, la segunda más frecuente del programa; priorizar plan de mejora de espacios."]}, "Curso Piloso": {"idx": 83.7, "n": 494, "fortalezas": ["Recursos (85.5) y Atención (84.1) bien evaluados en un curso dirigido a estudiantes de primer semestre.", "Buena recepción de la metodología combinada (virtual + presencial).", "Comentarios abiertos destacan claridad en la explicación de los servicios del CRAI."], "mejoras": ["Material es el indicador más bajo del curso (81.4); 9.5% de respuestas Regular/Deficiente.", "617 comentarios clasificados como \"Capacitación\", la categoría temática más frecuente del programa.", "Revisar el nivel B (búsqueda de información) y reforzar la actividad gamificada."]}, "Dr. Tesis": {"idx": 77.6, "n": 436, "fortalezas": ["Material (80.1) razonablemente evaluado; curso valorado por estudiantes en fase de grado.", "Alta proporción de comentarios de sentimiento positivo (506 de 1.065)."], "mejoras": ["Recursos es el indicador más débil de todo el sistema (75.1/100), con 7.3% de calificaciones \"Deficiente\" (vs. 1.3% del promedio institucional).", "Segundo programa con mayor riesgo institucional; requiere intervención en el próximo semestre.", "Actualizar los tutoriales de apoyo y evaluar la pertinencia de los recursos utilizados en el curso."]}, "Bases de Datos": {"idx": 60.9, "n": 41, "fortalezas": ["Base de usuarios recurrentes que valoran la existencia del servicio.", "34% de respuestas \"Muy satisfecho\" con la calidad de la información encontrada, cuando el acceso funciona bien."], "mejoras": ["Índice de satisfacción más bajo de todo el sistema (60.9/100); zona crítica institucional.", "Alta dispersión entre \"Muy satisfecho\" e \"Insatisfecho\"; el nivel de dificultad de acceso es la queja más frecuente.", "Requiere intervención inmediata: rediseñar el proceso de acceso y capacitar a los usuarios en su uso efectivo."]}};
+const ACTION_PLAN = [["Rediseñar el proceso de acceso y capacitación en Bases de Datos", "Crítica", "Alto", "Coordinación de Recursos Digitales", "1 mes", "Índice de satisfacción Bases de Datos ≥ 80/100"], ["Actualizar tutoriales y recursos de apoyo del curso Dr. Tesis", "Alta", "Alto", "Coordinación Académica CRAI", "2 meses", "% Deficiente en indicador Recursos < 3%"], ["Diseñar plan de comunicación y redes sociales del CRAI", "Alta", "Alto", "Comunicaciones CRAI", "2 meses", "Índice Redes Sociales ≥ 88/100"], ["Plan de mejora de espacios físicos en sedes de mayor demanda", "Media", "Medio", "Gestión de Espacios e Infraestructura", "3 meses", "Reducción 30% comentarios de infraestructura"], ["Estandarizar el instrumento y escala de medición de las 9 encuestas", "Media", "Medio", "Aseguramiento de la Calidad CRAI", "1 mes", "100% de encuestas con escala homologada"], ["Documentar y replicar buenas prácticas de capacitadores mejor evaluados", "Media", "Medio", "Formación de Usuarios", "2 meses", "Índice Capacitador se mantiene ≥ 93/100"], ["Ampliar cobertura de encuestas piloto (RIAA, Familia que Lee, Serv. Investigación)", "Media", "Bajo", "Aseguramiento de la Calidad CRAI", "1 semestre", "n ≥ 50 respuestas por encuesta piloto"], ["Implementar tablero de seguimiento trimestral del índice de satisfacción", "Alta", "Alto", "Dirección CRAI-Biblioteca", "1 mes", "Tablero operativo con actualización trimestral"]];
+
+</script>
+<script>
+(function(){
+  const programs = [...new Set(PROGACAD_DETAIL.map(d=>d.programa))].sort();
+  const items = [...new Set(PROGACAD_DETAIL.map(d=>d.item))].sort();
+  const selProgram = document.getElementById('filtProgram');
+  const selItem = document.getElementById('filtItem');
+  selProgram.innerHTML = '<option value="">Todos los programas académicos</option>' + programs.map(p=>`<option value="${p}">${p}</option>`).join('');
+  selItem.innerHTML = '<option value="">Todos los ítems evaluados</option>' + items.map(i=>`<option value="${i}">${i}</option>`).join('');
+
+  function renderTable(){
+    const progVal = selProgram.value;
+    const itemVal = selItem.value;
+    const searchVal = document.getElementById('filtSearch').value.trim().toLowerCase();
+    const rows = PROGACAD_DETAIL.filter(d=>
+      (!progVal || d.programa===progVal) &&
+      (!itemVal || d.item===itemVal) &&
+      (!searchVal || d.programa.toLowerCase().includes(searchVal))
+    );
+    let html = '<tr><th>Programa Académico</th><th>Periodo</th><th>Ítem Evaluado</th><th>Excelente</th><th>Bueno</th><th>Regular</th><th>Deficiente</th><th>Total</th><th>Índice</th></tr>';
+    rows.forEach(r=>{
+      const badge = r.idx>=85?'<span class="badge exc">Sólido</span>':r.idx>=70?'<span class="badge reg">Aceptable</span>':'<span class="badge def">Crítico</span>';
+      html += `<tr><td>${r.programa}</td><td>${r.periodo}</td><td>${r.item}</td><td>${r.exc}</td><td>${r.bue}</td><td>${r.reg}</td><td>${r.def}</td><td><strong>${r.tot}</strong></td><td>${r.idx} ${badge}</td></tr>`;
+    });
+    document.getElementById('tblProgAcad').innerHTML = html;
+    document.getElementById('interpProgAcadTable').textContent = `Mostrando ${rows.length} de ${PROGACAD_DETAIL.length} registros (45 programas académicos × ítems evaluados aplicables en cada encuesta).`;
+  }
+  selProgram.addEventListener('change', renderTable);
+  selItem.addEventListener('change', renderTable);
+  document.getElementById('filtSearch').addEventListener('input', renderTable);
+  renderTable();
+})();
+</script>
+<script>
+(function(){
+  const entries = Object.entries(PLAN_DATA).sort((a,b)=>b[1].idx-a[1].idx);
+  const container = document.getElementById('planServiceCards');
+  container.innerHTML = entries.map(([name, d])=>{
+    const color = d.idx>=85?'var(--green)':d.idx>=70?'var(--amber)':'var(--red)';
+    const badge = d.idx>=85?'<span class="badge exc">Sólido</span>':d.idx>=70?'<span class="badge reg">Aceptable</span>':'<span class="badge def">Crítico</span>';
+    return `
+    <div class="plan-card" style="border-left-color:${color}">
+      <div class="plan-head">
+        <div class="plan-title">${name}</div>
+        <div class="plan-meta">Índice: <strong style="color:${color}">${d.idx}/100</strong> · n=${d.n} ${badge}</div>
+      </div>
+      <div class="plan-cols">
+        <div class="plan-col good"><h4>✓ Puntos fuertes</h4><ul>${d.fortalezas.map(f=>`<li>${f}</li>`).join('')}</ul></div>
+        <div class="plan-col bad"><h4>△ Puntos a mejorar</h4><ul>${d.mejoras.map(m=>`<li>${m}</li>`).join('')}</ul></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const priorityColor = {'Crítica':'var(--red)','Alta':'var(--amber)','Media':'var(--blue)','Bajo':'var(--muted)','Bajo ':'var(--muted)'};
+  let html = '<tr><th>Acción</th><th>Prioridad</th><th>Impacto</th><th>Responsable</th><th>Plazo</th><th>Indicador de seguimiento</th></tr>';
+  ACTION_PLAN.forEach(([accion,prioridad,impacto,resp,plazo,indicador])=>{
+    const pc = priorityColor[prioridad] || 'var(--muted)';
+    html += `<tr><td>${accion}</td><td><strong style="color:${pc}">${prioridad}</strong></td><td>${impacto}</td><td>${resp}</td><td>${plazo}</td><td>${indicador}</td></tr>`;
+  });
+  document.getElementById('tblPlanAcciones').innerHTML = html;
+})();
+</script>
+<script>
+const EXAMPLES = {
+  "Otros": [
+    "Ninguno, todo bien",
+    "Aún no la he utilizado pero siento que va a ser una gran ayuda para todo tipo de trabajos"
+  ],
+  "Capacitación": [
+    "En la realización de talleres o actividades con informes, datos, fue tes confiables.",
+    "La verdad las explicaciones fueron muy claras y me resolvió muchas dudas"
+  ],
+  "Recursos": [
+    "Ya que me permite leer mas libros y mejorar un monton mi ortografia y informarme de muchos temas relacionados con la literatura",
+    "La búsqueda de libros y contenidos de información"
+  ],
+  "Infraestructura": [
+    "A mi opinión es muy bueno estos espacios para conocer más acerca de la universidad y sus beneficios en el CRAI",
+    "Gracias por los aportes del equipo del CRAI, me gustaria que si se diera el caso por espacio y tiempo un día mas de capacitación presencial."
+  ],
+  "Comunicación": [
+    "Buscar información en fuentes confiables",
+    "Me parece buena información"
+  ],
+  "Material": [
+    "La búsqueda de libros y contenidos de información",
+    "En constante evolución y cada día aprendiendo cosas nuevas, es ventaja de la universidad que siempre este dispuesta a guiar a los estudiantes"
+  ],
+  "Tecnología": [
+    "Si ya que puedo encontrar información mucho mas verificable que la información que encuentro en internet.",
+    "Gracias por los aportes del equipo del CRAI, me gustaria que si se diera el caso por espacio y tiempo un día mas de capacitación presencial."
+  ],
+  "Atención": [
+    "Todo lo enseñado por el profesor del programa",
+    "la punualidad y pertinencia de los profesores"
+  ],
+  "Horarios": [
+    "por ahora ninguna sugerencia",
+    "Muy buena y mas ahora gracias al curso"
+  ],
+  "Plataforma": [
+    "las citas y referencias, además, el conocimiento de búsqueda de la plataforma del CRAI.",
+    "La actividad en grupo, el análisis de información, palabras claves, etc."
+  ],
+  "Personal": [
+    "el hacer el entregable ayuda a investigar a uno mismo y en lo personal la practica me ayuda mas a aprender",
+    "Bien, el curso me parece muy necesario ya que en lo personal no sabia sobre el plagio."
+  ]
+};
+const COLORS = {navy:'#0F2A4A',navy2:'#16386B',blue:'#2D6CDF',teal:'#0E9594',green:'#2E9E5B',amber:'#E0A233',red:'#D64545',muted:'#94A3B8'};
+const PALETTE = ['#2D6CDF','#0E9594','#2E9E5B','#E0A233','#D64545','#7C5CBF','#16386B','#5CA8E0','#B8860B','#8FA1B3'];
+
+function fmtN(n){return n.toLocaleString('es-CO');}
+
+// ---------- KPI ROW ----------
+(function(){
+  const totalN = Object.values(DATA.survey_overall).reduce((a,b)=>a+b.n_respuestas,0);
+  const nSurveys = Object.keys(DATA.survey_overall).length;
+  const posComments = DATA.sentiment['Positivo']||0;
+  const negComments = DATA.sentiment['Negativo']||0;
+  const totComments = Object.values(DATA.sentiment).reduce((a,b)=>a+b,0);
+  const kpis = [
+    {label:'Total usuarios encuestados', value: fmtN(totalN), note:nSurveys+' encuestas institucionales'},
+    {label:'Índice global de satisfacción', value: DATA.overall_score.media_ponderada+' / 100', note:'Mediana individual: '+DATA.overall_score.mediana},
+    {label:'Comentarios analizados', value: fmtN(totComments), note:(posComments/totComments*100).toFixed(1)+'% positivos'},
+    {label:'Comentarios negativos', value: fmtN(negComments), note:(negComments/totComments*100).toFixed(1)+'% del total'},
+    {label:'Programa con mayor riesgo', value:'Bases de Datos', note:'Índice: 60.9 / 100'},
+  ];
+  document.getElementById('kpiRow').innerHTML = kpis.map(k=>`<div class="kpi"><div class="label">${k.label}</div><div class="value">${k.value}</div><div class="note">${k.note}</div></div>`).join('');
+})();
+
+// ---------- TABS ----------
+document.querySelectorAll('#tabs button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+Chart.defaults.font.family = "'Segoe UI',Arial,sans-serif";
+Chart.defaults.color = '#4B5768';
+
+// 1. User type donut
+(function(){
+  const labels = Object.keys(DATA.user_overall);
+  const values = labels.map(l=>DATA.user_overall[l].n);
+  new Chart(document.getElementById('chUserType'), {
+    type:'doughnut',
+    data:{labels, datasets:[{data:values, backgroundColor:PALETTE, borderWidth:2, borderColor:'#fff'}]},
+    options:{plugins:{legend:{position:'right', labels:{boxWidth:12,font:{size:11}}}}, cutout:'62%'}
+  });
+  const top = labels.map((l,i)=>({l,v:values[i]})).sort((a,b)=>b.v-a.v)[0];
+  document.getElementById('interpUserType').textContent = `El segmento predominante es "${top.l}" con ${fmtN(top.v)} respuestas (${(top.v/values.reduce((a,b)=>a+b,0)*100).toFixed(1)}% del total), seguido por los demás perfiles institucionales.`;
+})();
+
+// 2. Survey distribution bar
+(function(){
+  const labels = Object.keys(DATA.survey_overall);
+  const values = labels.map(l=>DATA.survey_overall[l].n_respuestas);
+  new Chart(document.getElementById('chSurveyDist'), {
+    type:'bar',
+    data:{labels, datasets:[{label:'Respuestas', data:values, backgroundColor:COLORS.blue, borderRadius:4}]},
+    options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true}}}
+  });
+  document.getElementById('interpSurveyDist').textContent = `Formación de Usuarios (972) y Servicios para el Aprendizaje (966) concentran el 65% de todas las respuestas, mientras que RIAA (7) y Familia que Lee (14) son encuestas piloto de bajo volumen.`;
+})();
+
+// 3. Survey satisfaction ranking bar
+function surveySatSorted(){
+  return Object.entries(DATA.survey_overall).map(([k,v])=>({name:k,idx:v.indice_satisfaccion,n:v.n_respuestas})).sort((a,b)=>b.idx-a.idx);
+}
+(function(){
+  const arr = surveySatSorted();
+  new Chart(document.getElementById('chSurveySat'), {
+    type:'bar',
+    data:{labels:arr.map(a=>a.name), datasets:[{label:'Índice de satisfacción', data:arr.map(a=>a.idx),
+      backgroundColor:arr.map(a=>a.idx>=85?COLORS.green:a.idx>=70?COLORS.amber:COLORS.red), borderRadius:5}]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{min:0,max:100}}}
+  });
+  document.getElementById('interpSurveySat').textContent = `RIAA y Familia que Lee lideran (muestras pequeñas), mientras que Bases de Datos (60.9) y Dr. Tesis (77.6) presentan una brecha superior a 20 puntos frente al promedio institucional, marcando las principales oportunidades de mejora.`;
+})();
+
+// 4. Gauge (doughnut trick)
+(function(){
+  const v = DATA.overall_score.media_ponderada;
+  new Chart(document.getElementById('chGauge'), {
+    type:'doughnut',
+    data:{labels:['Satisfacción','Restante'], datasets:[{data:[v,100-v], backgroundColor:[COLORS.blue,'#E7ECF3'], borderWidth:0}]},
+    options:{circumference:180, rotation:270, cutout:'75%', plugins:{legend:{display:false}, tooltip:{enabled:false}}}
+  });
+  document.getElementById('interpGauge').innerHTML = `<strong style="font-size:22px;color:${COLORS.navy}">${v}/100</strong> — Nivel de satisfacción global institucional del CRAI-Biblioteca (equivalente a un desempeño "Bueno-Excelente" en la escala de servicio).`;
+})();
+
+// 5. Radar indicators
+(function(){
+  const inds = Object.keys(DATA.global_ind);
+  new Chart(document.getElementById('chRadar'), {
+    type:'radar',
+    data:{labels:inds.map(i=>i.replace('_',' ')), datasets:[{label:'Índice (0-100)', data:inds.map(i=>DATA.global_ind[i].indice),
+      backgroundColor:'rgba(45,108,223,.18)', borderColor:COLORS.blue, pointBackgroundColor:COLORS.blue}]},
+    options:{scales:{r:{min:0,max:100, ticks:{stepSize:25}}}, plugins:{legend:{display:false}}}
+  });
+  document.getElementById('interpRadar').textContent = `Capacitador (93.7) es el indicador mejor evaluado; Redes Sociales (84.2) es el de menor desempeño relativo, con una brecha de 9.5 puntos frente al mejor indicador.`;
+})();
+
+// 6/7 Ranking top/bottom
+(function(){
+  const arr = surveySatSorted();
+  const top = arr.slice(0,5);
+  const bottom = arr.slice(-5).sort((a,b)=>a.idx-b.idx);
+  new Chart(document.getElementById('chRankTop'), {
+    type:'bar', data:{labels:top.map(a=>a.name), datasets:[{data:top.map(a=>a.idx), backgroundColor:COLORS.green, borderRadius:5}]},
+    options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{min:0,max:100}}}
+  });
+  new Chart(document.getElementById('chRankBottom'), {
+    type:'bar', data:{labels:bottom.map(a=>a.name), datasets:[{data:bottom.map(a=>a.idx), backgroundColor:COLORS.red, borderRadius:5}]},
+    options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{min:0,max:100}}}
+  });
+  document.getElementById('interpRankTop').textContent = `${top[0].name} encabeza el ranking con ${top[0].idx}/100 (n=${top[0].n}).`;
+  document.getElementById('interpRankBottom').textContent = `${bottom[0].name} requiere intervención prioritaria: ${bottom[0].idx}/100 (n=${bottom[0].n}), muy por debajo del promedio institucional de ${DATA.overall_score.media}.`;
+})();
+
+// table programs
+(function(){
+  const arr = surveySatSorted();
+  let html = '<tr><th>Encuesta</th><th>N Respuestas</th><th>Índice de Satisfacción</th><th>Estado</th></tr>';
+  arr.forEach(a=>{
+    const badge = a.idx>=85?'<span class="badge exc">Sólido</span>':a.idx>=70?'<span class="badge reg">Aceptable</span>':'<span class="badge def">Crítico</span>';
+    html += `<tr><td>${a.name}</td><td>${fmtN(a.n)}</td><td>${a.idx}</td><td>${badge}</td></tr>`;
+  });
+  document.getElementById('tblProgramas').innerHTML = html;
+})();
+
+// 9. user satisfaction bar
+(function(){
+  const arr = Object.entries(DATA.user_overall).map(([k,v])=>({name:k,idx:v.indice,n:v.n})).sort((a,b)=>b.idx-a.idx);
+  new Chart(document.getElementById('chUserSat'), {
+    type:'bar', data:{labels:arr.map(a=>a.name), datasets:[{data:arr.map(a=>a.idx), backgroundColor:PALETTE, borderRadius:5}]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{min:0,max:100}}}
+  });
+  document.getElementById('interpUserSat').textContent = `Administrativos (${arr.find(a=>a.name.includes('Administrativo'))?.idx||''}) y Egresados registran los índices más altos; Estudiantes y Estudiantes de primer semestre —el 97% de la muestra— se ubican entre 87 y 89 puntos, sin diferencias superiores al 10% entre sí.`;
+})();
+
+// user volume
+(function(){
+  const arr = Object.entries(DATA.user_overall).map(([k,v])=>({name:k,n:v.n})).sort((a,b)=>b.n-a.n);
+  new Chart(document.getElementById('chUserVol'), {
+    type:'bar', data:{labels:arr.map(a=>a.name), datasets:[{data:arr.map(a=>a.n), backgroundColor:COLORS.teal, borderRadius:5}]},
+    options:{indexAxis:'y', plugins:{legend:{display:false}}}
+  });
+  document.getElementById('interpUserVol').textContent = `Estudiantes de primer semestre (57.5%) y Estudiantes regulares (39.8%) representan el 97% de la muestra total; los demás segmentos tienen representación minoritaria.`;
+})();
+
+// 10. Indicator stacked
+(function(){
+  const inds = Object.keys(DATA.global_ind);
+  const mk = (lvl)=>inds.map(i=>DATA.global_ind[i]['%'+lvl]);
+  new Chart(document.getElementById('chIndStack'), {
+    type:'bar',
+    data:{labels:inds.map(i=>i.replace('_',' ')), datasets:[
+      {label:'Excelente', data:mk('Excelente'), backgroundColor:COLORS.green},
+      {label:'Bueno', data:mk('Bueno'), backgroundColor:COLORS.blue},
+      {label:'Regular', data:mk('Regular'), backgroundColor:COLORS.amber},
+      {label:'Deficiente', data:mk('Deficiente'), backgroundColor:COLORS.red},
+    ]},
+    options:{plugins:{legend:{position:'bottom'}}, scales:{x:{stacked:true}, y:{stacked:true, max:100, ticks:{callback:v=>v+'%'}}}}
+  });
+  document.getElementById('interpIndStack').textContent = `En todos los indicadores, la suma de "Excelente" + "Bueno" supera el 90% de las respuestas, confirmando una percepción de calidad ampliamente positiva del CRAI-Biblioteca.`;
+})();
+
+// 11. indicator trend bar
+(function(){
+  const arr = Object.entries(DATA.global_ind).map(([k,v])=>({name:k.replace('_',' '),idx:v.indice})).sort((a,b)=>b.idx-a.idx);
+  new Chart(document.getElementById('chIndTrend'), {
+    type:'bar', data:{labels:arr.map(a=>a.name), datasets:[{data:arr.map(a=>a.idx), backgroundColor:COLORS.navy2, borderRadius:5}]},
+    options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{min:0,max:100}}}
+  });
+  document.getElementById('interpIndTrend').textContent = `${arr[0].name} lidera con ${arr[0].idx} puntos; ${arr[arr.length-1].name} es el de menor desempeño relativo (${arr[arr.length-1].idx}), aunque se mantiene en zona "sólida".`;
+})();
+
+// stats table
+(function(){
+  let html = '<tr><th>Indicador</th><th>N</th><th>Promedio</th><th>Mediana</th><th>Moda</th><th>Desv. Est.</th></tr>';
+  Object.entries(DATA.desc_stats).forEach(([k,v])=>{
+    html += `<tr><td>${k.replace('_',' ')}</td><td>${v.n}</td><td>${v.promedio}</td><td>${v.mediana}</td><td>${v.moda}</td><td>${v.desv_std}</td></tr>`;
+  });
+  document.getElementById('tblStats').innerHTML = html;
+})();
+
+// full indicator table
+(function(){
+  let html = '<tr><th>Indicador</th><th>N</th><th>Excelente</th><th>Bueno</th><th>Regular</th><th>Deficiente</th><th>%Exc</th><th>%Bue</th><th>%Reg</th><th>%Def</th><th>Índice</th></tr>';
+  Object.entries(DATA.global_ind).forEach(([k,v])=>{
+    html += `<tr><td>${k.replace('_',' ')}</td><td>${v.n}</td><td>${v.Excelente}</td><td>${v.Bueno}</td><td>${v.Regular}</td><td>${v.Deficiente}</td><td>${v['%Excelente']}%</td><td>${v['%Bueno']}%</td><td>${v['%Regular']}%</td><td>${v['%Deficiente']}%</td><td><strong>${v.indice}</strong></td></tr>`;
+  });
+  document.getElementById('tblIndicadores').innerHTML = html;
+})();
+
+// Methodology: decomposition of points "lost" vs the 100-point maximum
+(function(){
+  const labels = ['Respuestas "Bueno" (75 pts)','Respuestas "Regular" (50 pts)','Respuestas "Deficiente" (0 pts)'];
+  const values = [78.4, 15.7, 5.9];
+  new Chart(document.getElementById('chLostPoints'), {
+    type:'bar',
+    data:{labels, datasets:[{data:values, backgroundColor:[COLORS.blue, COLORS.amber, COLORS.red], borderRadius:5}]},
+    options:{indexAxis:'y', plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.raw+'% de los 11.5 puntos no alcanzados'}}}, scales:{x:{max:100, ticks:{callback:v=>v+'%'}}}}
+  });
+  document.getElementById('interpLostPoints').textContent = `El 78.4% de los 11.5 puntos que separan el índice global (88.5) de 100 provienen de respuestas "Bueno" — es decir, de usuarios satisfechos pero no maximamente satisfechos. Solo el 5.9% de esos puntos corresponden a insatisfacción real ("Deficiente"). Esto confirma que el resultado refleja un servicio bien evaluado, no un problema generalizado de calidad.`;
+})();
+
+// 12. sentiment donut
+(function(){
+  const labels = Object.keys(DATA.sentiment);
+  const values = labels.map(l=>DATA.sentiment[l]);
+  new Chart(document.getElementById('chSentiment'), {
+    type:'doughnut',
+    data:{labels, datasets:[{data:values, backgroundColor:[COLORS.blue,COLORS.muted,COLORS.red], borderWidth:2, borderColor:'#fff'}]},
+    options:{plugins:{legend:{position:'bottom'}}, cutout:'60%'}
+  });
+  const tot = values.reduce((a,b)=>a+b,0);
+  document.getElementById('interpSentiment').textContent = `${(values[labels.indexOf('Positivo')]/tot*100).toFixed(1)}% de los comentarios expresan una valoración positiva explícita, frente a solo ${(values[labels.indexOf('Negativo')]/tot*100).toFixed(1)}% negativos; el resto son observaciones neutras o descriptivas.`;
+})();
+
+// wordcloud
+(function(){
+  const words = DATA.top_words.slice(0,28);
+  const max = Math.max(...words.map(w=>w[1])), min = Math.min(...words.map(w=>w[1]));
+  document.getElementById('wordcloud').innerHTML = words.map(([w,c])=>{
+    const size = 12 + (c-min)/(max-min)*26;
+    return `<span style="font-size:${size.toFixed(0)}px">${w}</span>`;
+  }).join(' ');
+})();
+
+// 13. pareto
+(function(){
+  const arr = [...DATA.cat_table].sort((a,b)=>b.frecuencia-a.frecuencia);
+  let cum=0; const tot = arr.reduce((a,b)=>a+b.frecuencia,0);
+  const cumPct = arr.map(a=>{cum+=a.frecuencia; return +(cum/tot*100).toFixed(1);});
+  new Chart(document.getElementById('chPareto'), {
+    data:{labels:arr.map(a=>a.categoria), datasets:[
+      {type:'bar', label:'Frecuencia', data:arr.map(a=>a.frecuencia), backgroundColor:COLORS.blue, yAxisID:'y', borderRadius:4},
+      {type:'line', label:'% Acumulado', data:cumPct, borderColor:COLORS.red, backgroundColor:COLORS.red, yAxisID:'y1', tension:.3, pointRadius:3}
+    ]},
+    options:{plugins:{legend:{position:'bottom'}}, scales:{
+      y:{position:'left', beginAtZero:true, title:{display:true,text:'Frecuencia'}},
+      y1:{position:'right', min:0, max:100, grid:{drawOnChartArea:false}, title:{display:true,text:'% Acumulado'}}
+    }}
+  });
+  document.getElementById('interpPareto').textContent = `Excluyendo la categoría "Otros" (comentarios descriptivos sin tema específico), Capacitación y Comunicación concentran la mayor proporción de menciones temáticas, seguidas de Infraestructura y Recursos — estas cuatro categorías priorizan el plan de acción institucional.`;
+})();
+
+// categories table
+(function(){
+  let html = '<tr><th>Categoría</th><th>Frecuencia</th><th>% del total</th><th>Ejemplo representativo</th></tr>';
+  DATA.cat_table.forEach(c=>{
+    const ex = (EXAMPLES[c.categoria]&&EXAMPLES[c.categoria][0]) ? EXAMPLES[c.categoria][0] : '—';
+    html += `<tr><td>${c.categoria}</td><td>${c.frecuencia}</td><td>${c.pct}%</td><td style="max-width:420px">"${ex}"</td></tr>`;
+  });
+  document.getElementById('tblCategorias').innerHTML = html;
+})();
+
+// 15. Programa académico: satisfaction chart
+(function(){
+  try{
+    const agg = [...PROGACAD_AGG].sort((a,b)=>b.idx-a.idx);
+    new Chart(document.getElementById('chProgAcad'), {
+      type:'bar',
+      data:{labels:agg.map(a=>a.programa), datasets:[{label:'Índice de satisfacción', data:agg.map(a=>a.idx),
+        backgroundColor:agg.map(a=>a.idx>=85?COLORS.green:a.idx>=70?COLORS.amber:COLORS.red), borderRadius:4}]},
+      options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{min:0,max:100}}, maintainAspectRatio:false}
+    });
+    const best = agg[0], worst = agg[agg.length-1];
+    const lowN = agg.filter(a=>a.n_total<10).length;
+    document.getElementById('interpProgAcad').textContent = `${best.programa} (${best.idx}/100, n=${best.n_total}) encabeza el listado; ${worst.programa} (${worst.idx}/100, n=${worst.n_total}) es el de menor desempeño. ${lowN} de los 45 programas tienen menos de 10 respuestas y deben leerse como referencia, no como comparación estadística robusta.`;
+  }catch(e){ console.error('chProgAcad error', e); }
+})();
+
+</script>
+</body>
+</html>
